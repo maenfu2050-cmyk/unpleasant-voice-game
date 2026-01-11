@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+    <meta name="referrer" content="no-referrer">
+    <title>难听嗓音大挑战 | 声音越难听 公仔越稀有🎤🎶</title>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1/lib/p5.min.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:linear-gradient(135deg, #090014, #220738, #120024);color:#fff;font-family:Arial, "微软雅黑";overflow:hidden;}
+        .title{text-align:center;margin:15px 0;font-size:22px;font-weight:bold;text-shadow:0 0 15px #ff3e96,0 0 30px #ff3e96;}
+        .score-box{text-align:center;font-size:42px;font-weight:bold;color:#ffd700;margin:10px 0;text-shadow:0 0 10px #ffd700,0 0 20px #ff3e96;}
+        .btn-group{text-align:center;margin:15px 0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;}
+        button{padding:12px 22px;border:none;border-radius:10px;color:#fff;font-size:17px;cursor:pointer;transition:all 0.2s;box-shadow:0 0 10px rgba(0,0,0,0.5);}
+        .start-btn{background:linear-gradient(90deg, #ff3e96, #ff1a75);}
+        .start-btn:hover{background:linear-gradient(90deg, #ff1a75, #d10059);box-shadow:0 0 15px #ff3e96;}
+        .stop-btn{background:linear-gradient(90deg, #ff2222, #c00000);display:none;}
+        .stop-btn:hover{background:linear-gradient(90deg, #c00000, #900000);box-shadow:0 0 15px #ff2222;}
+        .func-btn{background:linear-gradient(90deg, #4169E1, #2948b1);display:none;}
+        .func-btn:hover{background:linear-gradient(90deg, #2948b1, #1a3078);box-shadow:0 0 15px #4169E1;}
+        /* 公仔图鉴弹窗样式 */
+        .album-modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.97);z-index:999;padding:20px;overflow:auto;display:none;}
+        .album-modal h2{text-align:center;color:#ff3e96;margin-bottom:20px;text-shadow:0 0 10px #ff3e96;}
+        .album-list{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;}
+        .doll-card{width:160px;background:#1a1a2e;border-radius:10px;padding:12px;text-align:center;transition:all 0.3s;}
+        .doll-card:hover{transform:scale(1.05);box-shadow:0 0 15px rgba(255,62,150,0.5);}
+        .doll-card img{width:80px;height:80px;border-radius:8px;object-fit:cover;margin-bottom:8px;}
+        .doll-card h3{font-size:16px;color:#fff;margin:5px 0;}
+        .doll-card p{font-size:12px;color:#ccc;margin:2px 0;}
+        .common{border:2px solid #999;}
+        .rare{border:2px solid #4169E1;box-shadow:0 0 10px #4169E1;}
+        .epic{border:2px solid #FFD700;box-shadow:0 0 10px #FFD700;}
+        .close-btn{position:absolute;top:20px;right:20px;padding:8px 15px;background:#ff0000;border-radius:6px;border:none;color:#fff;cursor:pointer;}
+        .tips{text-align:center;margin:5px 0;font-size:13px;color:#ccc;}
+        .ready-tip{text-align:center;margin:20px 0;font-size:19px;color:#ffd700;text-shadow:0 0 8px #ffd700;}
+        canvas{display:block;}
+    </style>
+</head>
+<body>
+    <h1 class="title">🎤 难听嗓音大挑战 🎶 声音越难听 公仔越稀有</h1>
+    <p class="ready-tip">点击下方按钮开启挑战，快来嘶吼吧！</p>
+    <div class="score-box" id="scoreBox">难听值：<span id="score">0</span></div>
+    <div class="btn-group">
+        <button class="start-btn" onclick="startChallenge()">🚀 开始挑战</button>
+        <button class="stop-btn" onclick="stopChallenge()">⏹️ 结束挑战</button>
+        <button class="func-btn" onclick="playMyMusic()">▶️ 播放专属酷乐</button>
+        <button class="func-btn" onclick="openAlbum()">📚 公仔收集图鉴</button>
+    </div>
+    <p class="tips" id="mainTip">提示：开启挑战后，请允许麦克风权限，声音越破音分数越高</p>
+
+    <!-- 公仔图鉴弹窗 -->
+    <div class="album-modal" id="albumModal">
+        <button class="close-btn" onclick="closeAlbum()">✖️ 关闭图鉴</button>
+        <h2>我的专属公仔图鉴 | 已收集：<span id="dollCount">0</span>/10</h2>
+        <div class="album-list" id="albumList"></div>
+    </div>
+
+    <script>
+        // ======================== 【小白友好 图片一键替换专区】========================
+        // ★★★ 重点：这里就是所有公仔的图片链接，你只需要把【引号里的链接】换成自己的图片链接即可，其他不用改！★★★
+        // 图片要求：任意图片链接都可以（推荐用阿里云/腾讯云/小红书/微博图片），尺寸建议80x80，不用改代码，粘贴即生效
+        const dollImgUrl = {
+            1: "https://wx1.sinaimg.cn/mw690/0096JDXagy1i9775kifntj310w10wn96.jpg",
+            2: "https://wx3.sinaimg.cn/mw690/0096JDXagy1i9775kd3goj310w10wqkz.jpg",
+            3: "https://wx3.sinaimg.cn/mw690/0096JDXagy1i9775l536mj31kw1kw4qp.jpg",
+            4: "https://wx2.sinaimg.cn/mw690/0096JDXagy1i9775kvryej31kw1kwqrt.jpg",
+            5: "https://wx1.sinaimg.cn/mw690/0096JDXagy1i9775krim4j31kw1kwtym.jpg",
+            6: "https://wx1.sinaimg.cn/mw690/0096JDXagy1i9775ko660j31kw1kw4qp.jpg",
+            7: "https://wx2.sinaimg.cn/mw690/0096JDXagy1i9775ljb8uj31kw1kw7wh.jpg",
+            8: "https://wx3.sinaimg.cn/mw690/0096JDXagy1i9775kpqv2j31kw1kw7wh.jpg",
+            9: "https://wx3.sinaimg.cn/mw690/0096JDXagy1i9775kwivaj31kw1kw7wh.jpg",
+            10:"https://wx1.sinaimg.cn/mw690/0096JDXagy1i9775knisdj31kw1kw4qp.jpg"
+        };
+        // ======================== 公仔数据+图片 结束 =========================
+
+        // ========== 内置公仔图鉴JSON完整数据 ==========
+        const dollData = [
+            {"id":1,"name":"萌音颤颤鱼","level":"入门级","rarity":"普通","unlock":"难听值 1-500","keywords":"粉白垂耳、抱迷你麦克风","skill":"解锁软萌电子音短旋律","musicStyle":"轻快电子"},
+            {"id":2,"name":"破音雷神","level":"入门级","rarity":"普通","unlock":"难听值 1-500","keywords":"噼啪、头顶炸毛","skill":"合成音乐随机混入熊叫音效","musicStyle":"轻快电子"},
+            {"id":3,"name":"跑调鹅公音","level":"入门级","rarity":"普通","unlock":"难听值 1-500","keywords":"鹅公桑、尾巴卷问号","skill":"集齐3只普通解锁「奶凶应援」称号","musicStyle":"轻快电子"},
+            {"id":4,"name":"炸麦加班鸦","level":"入门级","rarity":"普通","unlock":"难听值 1-500","keywords":"黑胖鸟、小嘴巴","skill":"合成音乐自动加入啾啾杂音","musicStyle":"轻快电子"},
+            {"id":5,"name":"嘶吼胖柿子","level":"进阶级","rarity":"稀有","unlock":"难听值 501-1000 + 合成1首音乐","keywords":"深绿岩浆纹、抓变形麦克风","skill":"默认切换暗黑摇滚曲风","musicStyle":"暗黑摇滚"},
+            {"id":6,"name":"破锣合十马","level":"进阶级","rarity":"稀有","unlock":"难听值 501-1000 + 合成1首音乐","keywords":"大头巨嘴、岩石质感","skill":"合成音乐加入破锣节拍音效","musicStyle":"暗黑摇滚"},
+            {"id":7,"name":"炸麦电台猫狗","level":"进阶级","rarity":"稀有","unlock":"难听值 501-1000 + 合成1首音乐","keywords":"电光蓝透明体、电路板翅膀","skill":"默认切换赛博朋克电子曲风","musicStyle":"赛博电子"},
+            {"id":8,"name":"深渊魔音虎","level":"顶级","rarity":"史诗","unlock":"难听值 1001+ + 合成3首不同曲风","keywords":"暗黑烟雾体、紫火幽瞳","skill":"音乐自带混响+失真终极特效","musicStyle":"全曲风适配"},
+            {"id":9,"name":"霓虹嗓影鸡","level":"顶级","rarity":"史诗","unlock":"难听值 1001+ + 合成3首不同曲风","keywords":"霓虹线条躯体、红蓝双色光眼","skill":"公仔随音乐节奏变形可视化","musicStyle":"赛博电子"},
+            {"id":10,"name":"暗影破音领主","level":"顶级","rarity":"史诗","unlock":"难听值 1001+ + 合成3首不同曲风","keywords":"黑斗篷荧光绿边、萌兽面具","skill":"加入哥特式低吼背景音","musicStyle":"暗黑摇滚"}
+        ];
+
+        // 游戏核心变量
+        let mic, fft, score = 0;
+        let pVolume = 0, musicCreatedCount = 0;
+        let collectedDolls = [], collectedIds = [];
+        let audioCtx, currentMusic, musicStyle = "轻快电子";
+        let achievementTitle = "萌新嗓手";
+        let isPlaying = false; // 挑战状态开关
+
+        // ========== p5.js 初始化 ==========
+        function setup() {
+            createCanvas(window.innerWidth, window.innerHeight - 190);
+            background(9,0,20);
+        }
+
+        // ========== 实时绘制+核心计分逻辑【声音越难听 分数越高】 ==========
+        function draw() {
+            if(!isPlaying) {
+                background(9,0,20);
+                fill(255, 215, 0);
+                textAlign(CENTER, CENTER);
+                textSize(22);
+                text("点击 开始挑战 按钮开启游戏", width/2, height/2);
+                return;
+            }
+
+            background(9,0,20);
+            const spectrum = fft.analyze();
+            const volume = mic.getLevel() * 1800;
+            const volumeChange = Math.abs(volume - pVolume);
+            pVolume = volume;
+
+            // 核心算法：声音越杂乱/破音/嘶吼/跑调 → 分数越高（熵值+音量突变+音量大小 三重计算）
+            const entropy = calculateEntropy(spectrum);
+            score = Math.floor(entropy * 700 + volumeChange * 3 + volume * 0.9);
+            score = score < 0 ? 0 : score;
+            document.getElementById('score').innerText = score;
+
+            // 绘制赛博朋克酷炫可视化波形 - 分数越高 波形越炸裂+颜色越亮
+            drawVisualizer(spectrum);
+
+            // 自动解锁公仔 + 自动合成音乐 + 解锁称号
+            if (frameCount % 12 === 0) {
+                unlockDolls();
+                autoCreateMusic(spectrum, volume);
+                checkAchievement();
+            }
+        }
+
+        // ========== 开始挑战 核心函数（修复点击无反应+权限兼容） ==========
+        function startChallenge() {
+            if(isPlaying) return;
+            // 强制初始化音频上下文+麦克风，解决浏览器权限拦截核心问题
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                mic = new p5.AudioIn();
+                mic.start(()=>{
+                    alert("🎉 麦克风已开启！尽情嘶吼吧，声音越难听分数越高！");
+                }, (err)=>{
+                    alert("⚠️ 麦克风开启失败，请检查浏览器麦克风权限，允许后重试！");
+                });
+                fft = new p5.FFT(0.8, 1024);
+                fft.setInput(mic);
+            } catch (err) {
+                alert("⚠️ 浏览器不支持音频功能，请更换Chrome/Edge浏览器重试！");
+                return;
+            }
+            
+            // 更新界面状态
+            isPlaying = true;
+            document.querySelector('.start-btn').style.display = "none";
+            document.querySelector('.stop-btn').style.display = "inline-block";
+            document.querySelectorAll('.func-btn').forEach(btn => btn.style.display = "inline-block");
+            document.getElementById('scoreBox').style.display = "block";
+            document.querySelector('.ready-tip').style.display = "none";
+            document.getElementById('mainTip').innerText = "🎖️ 提示：破音/嘶吼/跑调/炸麦，都能获得超高难听值！";
+        }
+
+        // ========== 结束挑战 核心函数 ==========
+        function stopChallenge() {
+            if(!isPlaying) return;
+            // 停止所有音频和麦克风
+            mic.stop();
+            if(currentMusic) {
+                currentMusic.stop();
+                currentMusic = null;
+            }
+            audioCtx.close();
+            
+            // 更新界面状态
+            isPlaying = false;
+            document.querySelector('.start-btn').style.display = "inline-block";
+            document.querySelector('.stop-btn').style.display = "none";
+            document.querySelectorAll('.func-btn').forEach(btn => btn.style.display = "none");
+            document.getElementById('scoreBox').style.display = "none";
+            document.querySelector('.ready-tip').style.display = "block";
+            document.getElementById('mainTip').innerText = "提示：开启挑战后，请允许麦克风权限，声音越破音分数越高";
+            alert(`🏆 挑战结束！你的最终难听值：${score}\n✨ 已解锁的公仔可在图鉴中永久查看！`);
+        }
+
+        // ========== 计算声音杂乱度【熵值越高 = 声音越难听】 ==========
+        function calculateEntropy(spectrum) {
+            let sum = spectrum.reduce((a,b)=>a+b,0);
+            let entropy = 0;
+            for(let v of spectrum) {
+                let p = v / sum;
+                if(p>0) entropy -= p * Math.log2(p);
+            }
+            return entropy;
+        }
+
+        // ========== 绘制赛博朋克酷炫声音可视化波形 ==========
+        function drawVisualizer(spectrum) {
+            noStroke();
+            for(let i=0; i<spectrum.length; i+=8) {
+                let h = map(spectrum[i], 0, 255, 0, height/2);
+                let w = width / (spectrum.length/8);
+                // 分数越高，颜色越亮：普通=粉紫 → 稀有=宝蓝 → 史诗=黄金
+                let colorVal = score > 1000 ? [255,215,0,130] : score>500 ? [65,105,225,130] : [255,62,150,130];
+                fill(colorVal[0], colorVal[1], colorVal[2], colorVal[3]);
+                rect(i*w/8, height/2, w, h * (score/700));
+                rect(i*w/8, height/2, w, -h * (score/700));
+            }
+        }
+
+        // ========== 自动合成酷炫音乐【结合你的难听声音】 ==========
+        function autoCreateMusic(spectrum, volume) {
+            if(score < 300 || currentMusic) return;
+            // 分数对应曲风：低分=轻快电子，中分=暗黑摇滚，高分=赛博朋克
+            if(score >=500 && score <1000) musicStyle = "暗黑摇滚";
+            if(score >=1000) musicStyle = "赛博电子";
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            // 难听值越高，音乐音色越扭曲越酷
+            osc.type = musicStyle === "暗黑摇滚" ? "sawtooth" : musicStyle === "赛博电子" ? "triangle" : "square";
+            osc.frequency.value = map(volume,0,1800,120,950);
+            gain.gain.value = 0.28;
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 3); // 播放3秒酷炫音乐
+            osc.onended = () => { currentMusic = null; musicCreatedCount++; };
+            currentMusic = osc;
+        }
+
+        // ========== 公仔解锁逻辑【分数达标自动解锁+去重+图片展示】 ==========
+        function unlockDolls() {
+            dollData.forEach(doll => {
+                if(collectedIds.includes(doll.id)) return;
+                // 解锁条件：普通(1-500分) → 稀有(501-1000+1首歌) → 史诗(1001+3首歌)
+                const isUnlock = (doll.rarity === "普通" && score >=1) ||
+                                (doll.rarity === "稀有" && score >=500 && musicCreatedCount >=1) ||
+                                (doll.rarity === "史诗" && score >=1001 && musicCreatedCount >=3);
+                if(isUnlock) {
+                    collectedDolls.push(doll);
+                    collectedIds.push(doll.id);
+                    document.getElementById('dollCount').innerText = collectedDolls.length;
+                    alert(`🎉 恭喜解锁【${doll.name}】(${doll.rarity})！稀有度越高越珍贵哦～`);
+                }
+            });
+        }
+
+        // ========== 称号解锁系统 ==========
+        function checkAchievement() {
+            if(collectedDolls.filter(d=>d.rarity==="普通").length >=3) achievementTitle = "奶凶应援 ✨";
+            if(collectedDolls.filter(d=>d.rarity==="稀有").length >=3) achievementTitle = "嘶吼之王 🦁";
+            if(collectedDolls.filter(d=>d.rarity==="史诗").length >=3) achievementTitle = "霓虹嗓神 👑";
+        }
+
+        // ========== 按钮功能：播放音乐/打开图鉴/关闭图鉴 ==========
+        function playMyMusic() {
+            if(!isPlaying || currentMusic) return;
+            autoCreateMusic(fft.analyze(), mic.getLevel()*1800);
+            alert(`▶️ 正在播放你的【${musicStyle}】专属酷炫音乐！`);
+        }
+        function openAlbum() {
+            const list = document.getElementById('albumList');
+            list.innerHTML = "";
+            if(collectedDolls.length === 0) {
+                list.innerHTML = "<p style='color:#ccc; font-size:16px;'>还未解锁任何公仔，快去嘶吼挑战吧！</p>";
+            } else {
+                collectedDolls.forEach(doll => {
+                    // 拼接公仔卡片+图片+信息
+                    list.innerHTML += `
+                        <div class="doll-card ${doll.rarity}">
+                            <img src="${dollImgUrl[doll.id]}" alt="${doll.name}">
+                            <h3>${doll.name}</h3>
+                            <p>${doll.rarity} | ${doll.level}</p>
+                            <p>解锁：${doll.unlock}</p>
+                            <p>${doll.skill}</p>
+                        </div>
+                    `;
+                });
+            }
+            // 展示当前称号
+            list.innerHTML += `<p style="width:100%;text-align:center;margin-top:25px;color:#ffd700;font-size:18px;">🏅 当前称号：${achievementTitle}</p>`;
+            document.getElementById('albumModal').style.display = "block";
+        }
+        function closeAlbum() {
+            document.getElementById('albumModal').style.display = "none";
+        }
+
+        // ========== 兼容所有浏览器+修复点击无反应+适配手机 ==========
+        navigator.mediaDevices.getUserMedia({audio:true}).catch(()=>{});
+        window.addEventListener('resize', ()=>resizeCanvas(window.innerWidth, window.innerHeight-190));
+        // 解决Chrome浏览器音频上下文休眠问题
+        document.body.addEventListener('click', ()=>{
+            if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, {once:true});
+    </script>
+</body>
+</html>
